@@ -129,13 +129,32 @@ def _parse_summary(lines):
         if DATE_RANGE_RE.match(text):
             date_range = text
             continue
-        time_words = [w["text"] for w in line_words if TIME_RE.match(w["text"])]
-        if len(time_words) >= 2:
-            total = time_words[0]
-            billable = time_words[1]
-            non_time = [w["text"] for w in line_words if not TIME_RE.match(w["text"])]
-            amount = " ".join(non_time)
+
+    total_idx = None
+    for i, line_words in enumerate(lines):
+        if any(w["text"] == "Total:" for w in line_words):
+            total_idx = i
             break
+
+    if total_idx is not None:
+        search_range = range(
+            max(total_idx - 1, 0), min(total_idx + 2, len(lines))
+        )
+        for i in search_range:
+            for w in lines[i]:
+                if TIME_RE.match(w["text"]):
+                    total = w["text"]
+                    break
+            if total is not None:
+                break
+    else:
+        for line_words in lines:
+            for w in line_words:
+                if TIME_RE.match(w["text"]):
+                    total = w["text"]
+                    break
+            if total is not None:
+                break
 
     return Summary(date_range=date_range, total=total, billable=billable, amount=amount)
 
